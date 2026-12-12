@@ -1,18 +1,21 @@
 # Cloudflare build repair review
 
-Status: investigation branch only. No production code has been changed.
+Status: investigation branch. No production project settings or deployments have been changed.
 
-## Findings
-- This repository contains a Next.js documentation site at its root (package.json uses next build).
-- It also contains a Python package (setup.py) whose dependencies include blake3==0.4.1.
-- The observed Cloudflare build failure reports blake3 requiring Rust/Cargo in the build environment.
-- The available repository evidence does not yet establish why the Pages build is installing the Python package during the Next.js build.
+## Verified findings
+- The `p5hzehxa/sally` repository is a Python package: its tracked tree contains `setup.py`, `requirements.txt`, Python source, and tests.
+- The repository has no tracked `package.json`, Next.js configuration, or Node application entry point.
+- The Cloudflare Pages project is configured with build command `npx next build`, output directory `out`, and repository root.
+- The Pages build log shows Cloudflare automatically running `pip install -r requirements.txt`.
+- `requirements.txt` installs the local package in editable mode. Its `setup.py` dependencies include `blake3==0.4.1`, whose source build fails because Rust/Cargo is not available in the Pages build image.
+- The configured Pages build command and the repository's actual Python-package contents do not match.
 
-## Safe repair plan
-1. Confirm the Cloudflare Pages project build command, root directory, and build logs for this repository.
-2. Keep the Python package and its cryptographic dependency intact; do not remove blake3 to make the build pass.
-3. Separate the documentation site's Node build from Python package installation, or provision a supported Rust toolchain only if the Python package is intentionally part of this build.
-4. Run the exact Pages build in CI and verify the resulting artifact before deployment.
+## Safe repair decision
+1. Do not remove or weaken the `blake3` dependency; it is part of the Python package dependency set.
+2. Do not change the Pages build command or deploy until the intended hosting target is confirmed.
+3. If this repository is intended to host the Python Sally service, move its deployment to a runtime designed for Python services/containers rather than treating it as a static Pages site.
+4. If the Pages project is intended for a separate website, connect it to the correct website repository and build directory instead of this Python package repository.
+5. After the hosting target is confirmed, run the relevant build and tests in a preview environment before any production release.
 
 ## Release gate
-No production deployment until the full build and project checks pass.
+No production deployment, project-setting change, or dependency removal until the intended application and hosting target are confirmed and the corresponding tests pass.
