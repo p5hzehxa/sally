@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-15, ubuntu-latest ]
+        os: [ macos-15, ubuntu-24.04 ]
 
     steps:
       - uses: actions/checkout@v7
@@ -57,3 +57,11 @@ jobs:
         run: |
           pytest tests/
         shell: bash
+
+
+  container-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Sally container image (validation only)
+        run: docker build --pull --tag sally:ci-validation .
